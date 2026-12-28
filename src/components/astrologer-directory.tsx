@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowUpRight, MessageCircle, Search, SlidersHorizontal, Star } from "lucide-react";
 import Link from "next/link";
 import { avatarUrl, specializations, type Astrologer } from "@/lib/astrologers";
+import { AstrologerPhoto } from "@/components/astrologer-photo";
 
 export function AstrologerDirectory({ astrologers }: { astrologers: Astrologer[] }) {
   const [query, setQuery] = useState("");
@@ -107,12 +108,14 @@ export function AstrologerDirectory({ astrologers }: { astrologers: Astrologer[]
               className="astrologer-photo-link"
               href={`/astrologers/${astrologer.id}`}
             >
-              {/* Original sample illustrations; approved live profiles use private Supabase Storage URLs. */}
-              <span className="portrait-monogram" aria-hidden="true">{astrologer.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}</span>
-              {(astrologer.imageUrl || astrologer.image) && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img alt="" className="astrologer-photo" onError={(event) => { event.currentTarget.style.display = "none"; }} src={astrologer.imageUrl ?? avatarUrl(astrologer.image)} />
-              )}
+              <AstrologerPhoto
+                key={astrologer.imageUrl ?? astrologer.image}
+                alt={`${astrologer.name} profile`}
+                className="astrologer-photo-card"
+                initials={astrologer.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
+                sizes="(max-width: 650px) 45vw, (max-width: 950px) 45vw, 25vw"
+                src={astrologer.imageUrl ?? (astrologer.image ? avatarUrl(astrologer.image) : undefined)}
+              />
             </Link>
             <div className="astrologer-card-content">
               <div className="card-title-row">

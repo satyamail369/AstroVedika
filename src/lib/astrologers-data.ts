@@ -1,4 +1,5 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createAstrologerPhotoUrl } from "@/lib/astrologer-photos";
 import { astrologers as sampleAstrologers, type Astrologer } from "@/lib/astrologers";
 
 type CatalogResult = { data: Astrologer[]; source: "sample" | "live"; error?: string };
@@ -26,19 +27,18 @@ export async function getPublicAstrologers(): Promise<CatalogResult> {
     reviews(rating,is_published)
   `).eq("approval_status", "approved");
   if (error) {
-    console.error("Could not load approved astrologers", error);
+    console.error("Could not load approved astrologers:", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+    });
     return { data: [], source: "live", error: "We couldn't load astrologers right now. Please try again." };
   }
 
   const rows = (data ?? []) as unknown as LiveAstrologerRecord[];
   const profiles = await Promise.all(rows.map(async (row) => {
-    let imageUrl: string | undefined;
-    if (row.avatar_path) {
-      const { data: signed, error: imageError } = await admin.storage
-        .from("astrologer-photos").createSignedUrl(row.avatar_path, 60 * 60);
-      if (imageError) console.error("Could not sign astrologer photo URL", imageError);
-      imageUrl = signed?.signedUrl;
-    }
+    const imageUrl = await createAstrologerPhotoUrl(row.avatar_path);
     const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
     const reviews = (row.reviews ?? []).filter((review) => review.is_published);
     const specializations = row.astrologer_specializations

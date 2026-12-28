@@ -36,7 +36,14 @@ export async function POST(request: Request) {
   if (!booking) return NextResponse.json({ error: "This booking was not found." }, { status: 404 });
   const payment = Array.isArray(booking.payments) ? booking.payments[0] : booking.payments;
   if (!payment || payment.razorpay_order_id !== razorpayOrderId) return NextResponse.json({ error: "The payment order does not match this booking." }, { status: 400 });
-  if (payment.status === "paid" && booking.status === "requested") return NextResponse.json({ bookingId, status: "requested" });
+  if (payment.status === "paid" && booking.status === "requested") {
+    const { data: conversation, error: conversationError } = await admin.from("conversations")
+      .select("id").eq("booking_id", bookingId).single();
+    if (conversationError || !conversation) {
+      return NextResponse.json({ error: "Payment is confirmed, but the consultation chat is still being prepared." }, { status: 503 });
+    }
+    return NextResponse.json({ bookingId, conversationId: conversation.id, status: "requested" });
+  }
   if (payment.status !== "created" || booking.status !== "pending_payment") return NextResponse.json({ error: "This booking is no longer awaiting payment." }, { status: 409 });
 
   const expected = createHmac("sha256", secret).update(`${razorpayOrderId}|${razorpayPaymentId}`).digest();
@@ -64,5 +71,11 @@ export async function POST(request: Request) {
     console.error("Could not atomically confirm the paid booking", confirmationError);
     return NextResponse.json({ error: "Payment was received but booking confirmation needs support." }, { status: 500 });
   }
-  return NextResponse.json({ bookingId, status: "requested" });
+  const { data: conversation, error: conversationError } = await admin.from("conversations")
+    .select("id").eq("booking_id", bookingId).single();
+  if (conversationError || !conversation) {
+    console.error("Could not load conversation after payment confirmation:", conversationError?.message ?? "Conversation not found");
+    return NextResponse.json({ error: "Payment was received but the consultation chat could not be opened yet." }, { status: 500 });
+  }
+  return NextResponse.json({ bookingId, conversationId: conversation.id, status: "requested" });
 }

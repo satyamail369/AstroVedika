@@ -1,6 +1,7 @@
 "use client";
 
 import Script from "next/script";
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 type OrderResult = {
@@ -12,6 +13,7 @@ type OrderResult = {
 };
 
 type CheckoutResult = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+type VerifyResult = { error?: string; conversationId?: string };
 type CheckoutOptions = {
   key: string;
   amount: number;
@@ -38,6 +40,7 @@ export function BookingWidget({ astrologerId }: { astrologerId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [conversationId, setConversationId] = useState("");
   const idempotencyKey = useRef<string | null>(null);
 
   async function book() {
@@ -89,12 +92,13 @@ export function BookingWidget({ astrologerId }: { astrologerId: string }) {
                 razorpaySignature: result.razorpay_signature,
               }),
             });
-            const verified = await verifyResponse.json() as { error?: string };
-            if (!verifyResponse.ok) {
+            const verified = await verifyResponse.json() as VerifyResult;
+            if (!verifyResponse.ok || !verified.conversationId) {
               setError(verified.error ?? "We couldn't confirm the payment. Contact support before trying again.");
               return;
             }
             idempotencyKey.current = null;
+            setConversationId(verified.conversationId);
             setScheduledStart("");
             setMessage("Payment verified. Your consultation request is now with the astrologer.");
           } catch {
@@ -128,6 +132,7 @@ export function BookingWidget({ astrologerId }: { astrologerId: string }) {
       </label>
       {error && <p className="form-message form-error" role="alert">{error}</p>}
       {message && <p className="form-message form-success" role="status">{message}</p>}
+      {conversationId && <Link className="button button-outline" href={`/conversations/${conversationId}`}>Open your private chat</Link>}
       <button className="button button-primary booking-submit" disabled={busy} onClick={book} type="button">{busy ? "Processing…" : "Continue to secure payment"}</button>
       <p className="booking-security">Payment is verified securely by AstroVedika. We never store card details.</p>
     </div>

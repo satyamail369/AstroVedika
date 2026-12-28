@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AstrologerSettings } from "@/components/astrologer-settings";
 import { BookingRequestList } from "@/components/booking-request-list";
 import { ProfilePhotoUpload } from "@/components/profile-photo-upload";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createAstrologerPhotoUrl } from "@/lib/astrologer-photos";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { z } from "zod";
 
@@ -29,17 +29,14 @@ export default async function AstrologerDashboard() {
   ]);
   const earnings = earningsSchema.safeParse(earningsResult.data).data;
   if (error || availabilityError || bookingsError || conversationsError || earningsResult.error || !astrologer || !earnings) return <main className="dashboard-page"><div className="dashboard-empty"><p>We couldn&apos;t load your astrologer dashboard.</p></div></main>;
-  const admin = createSupabaseAdminClient();
-  const { data: signedPhoto } = astrologer.avatar_path && admin
-    ? await admin.storage.from("astrologer-photos").createSignedUrl(astrologer.avatar_path, 60 * 60)
-    : { data: null };
+  const signedPhotoUrl = await createAstrologerPhotoUrl(astrologer.avatar_path);
   return <main className="dashboard-page">
     <header className="dashboard-header"><Link href="/" className="brand">✦ astro<span>vedika</span></Link><span>Astrologer workspace</span></header>
     <div className="dashboard-content"><span className="eyebrow">YOUR PRACTICE</span><h1>Welcome, {profile.full_name.split(" ")[0]}.</h1>
       {astrologer.approval_status !== "approved" && <div className="approval-notice"><b>Profile {astrologer.approval_status}</b><span>{astrologer.approval_status === "pending" ? "An administrator will review your profile before it is listed publicly." : "Your profile is not listed. Contact support if you believe this is a mistake."}</span></div>}
       {astrologer.approval_status === "approved" && <p className="dashboard-lede">Manage your profile, hours, and consultation requests.</p>}
       {astrologer.approval_status === "approved" && <div className="earnings-card"><span>Estimated earnings after platform commission</span><strong>₹{(earnings.estimated_earnings_paise / 100).toLocaleString("en-IN")}</strong><small>₹{(earnings.gross_collected_paise / 100).toLocaleString("en-IN")} collected · {(earnings.commission_basis_points / 100).toFixed(2)}% platform commission</small></div>}
-      <ProfilePhotoUpload avatarPath={astrologer.avatar_path} avatarUrl={signedPhoto?.signedUrl} />
+      <ProfilePhotoUpload avatarPath={astrologer.avatar_path} avatarUrl={signedPhotoUrl} />
       <AstrologerSettings profile={astrologer} availability={availability ?? []} />
       {astrologer.approval_status === "approved" && <BookingRequestList bookings={bookings ?? []} conversations={conversations ?? []} />}
     </div>

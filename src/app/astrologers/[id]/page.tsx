@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowLeft, Languages, MessageCircle, Star } from "lucide-react";
 import { getPublicAstrologers } from "@/lib/astrologers-data";
 import { avatarUrl } from "@/lib/astrologers";
 import { BookingWidget } from "@/components/booking-widget";
+import { AstrologerPhoto } from "@/components/astrologer-photo";
 
 export async function generateMetadata({ params }: PageProps<"/astrologers/[id]">) {
   const { id } = await params;
@@ -25,11 +25,14 @@ export default async function AstrologerProfilePage({ params }: PageProps<"/astr
       <div className="profile-wrap">
         <Link className="text-link profile-back" href="/astrologers"><ArrowLeft size={15} /> All astrologers</Link>
         <section className="profile-hero">
-          <div className="profile-photo-wrap"><span className="profile-monogram">{astrologer.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}</span>
-            {(astrologer.imageUrl || astrologer.image) && (
-              <Image alt={astrologer.name} className="profile-photo" fill sizes="(max-width: 700px) 90vw, 310px" src={astrologer.imageUrl ?? avatarUrl(astrologer.image)} unoptimized />
-            )}
-          </div>
+          <AstrologerPhoto
+            key={astrologer.imageUrl ?? astrologer.image}
+            alt={`${astrologer.name} profile`}
+            className="profile-photo-wrap"
+            initials={astrologer.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
+            sizes="(max-width: 700px) 90vw, 310px"
+            src={astrologer.imageUrl ?? (astrologer.image ? avatarUrl(astrologer.image) : undefined)}
+          />
           <div className="profile-content"><span className="eyebrow">{astrologer.title}</span><h1>{astrologer.name}</h1>
             <p className="profile-bio">{astrologer.bio}</p>
             <div className="profile-facts"><span><Star size={15} fill="currentColor" /> {astrologer.rating ? astrologer.rating.toFixed(2) : "New"} {astrologer.reviews ? `(${astrologer.reviews.toLocaleString()} reviews)` : "(no reviews yet)"}</span><span>{astrologer.experience} years experience</span><span><Languages size={15} /> {astrologer.languages.join(", ")}</span></div>

@@ -29,6 +29,10 @@ supabase/
 
 The migration uses `auth.uid()`-scoped RLS, restricts profile role changes, only publishes approved astrologers, and limits messages to the two participants in a paid, active consultation. A trusted administrator must assign the `admin` role outside customer-controlled routes.
 
+The same migration creates the private `astrologer-photos` Storage bucket and adds `public.messages` to Supabase Realtime. Astrologer profiles store a bucket object key in `avatar_path`; server components use the server-only service role to create a time-limited signed URL. Photo uploads save the object key, not a public URL. Paid bookings create a conversation after server-side payment verification; the chat reads/writes `messages` through the signed-in Supabase client, with participant access enforced by the existing RLS policies. After a successful checkout, the confirmation links directly to the private chat.
+
+If Realtime reports a connection error, confirm `messages` is in the `supabase_realtime` publication in Supabase Database → Replication, and that your project has Realtime enabled. Do not make the photo bucket public or broaden the message policies to resolve configuration issues.
+
 After creating and confirming your first administrator account, assign the admin role once from the Supabase SQL editor using that account's exact email:
 
 ```sql
